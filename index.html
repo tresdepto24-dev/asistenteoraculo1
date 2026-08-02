@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Base VentaniYA! 1001-sat - Oráculo y Combate Estelar</title>
+    <style>
+        body {
+            background-color: #0b0f19;
+            color: #e2e8f0;
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            min-height: 100vh;
+            margin: 0;
+            padding: 10px;
+            box-sizing: border-box;
+            overflow-y: auto;
+        }
+
+        .container {
+            background-color: #1a202c;
+            border: 2px solid #3182ce;
+            padding: 12px;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 380px;
+            box-shadow: 0 0 20px rgba(49, 130, 206, 0.4);
+            text-align: center;
+            box-sizing: border-box;
+            margin-bottom: 20px;
+        }
+
+        h1 { color: #63b3ed; font-size: 1.1rem; margin: 0 0 2px 0; }
+        h2 { font-size: 0.65rem; color: #a0aec0; margin: 0 0 8px 0; }
+
+        /* Marcador de Estado */
+        .scoreboard {
+            display: flex;
+            justify-content: space-between;
+            background: #2d3748;
+            padding: 5px 8px;
+            border-radius: 6px;
+            margin-bottom: 6px;
+            font-size: 0.75rem;
+            font-weight: bold;
+        }
+        .score-box { color: #63b3ed; }
+        .lives-box { color: #fc8181; }
+        .highscore-box { color: #f6ad55; }
+
+        /* Área del Juego */
+        #game-area {
+            width: 100%;
+            height: 190px;
+            background-color: #000;
+            border-radius: 8px;
+            border: 1px dashed #4a5568;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 6px;
+        }
+
+        .game-object {
+            position: absolute;
+            user-select: none;
+        }
+
+        #player {
+            font-size: 1.5rem;
+            bottom: 2px;
+            left: 150px;
+            transform: translateX(-50%);
+            z-index: 10;
+        }
+
+        .laser {
+            width: 4px;
+            height: 10px;
+            background-color: #63b3ed;
+            box-shadow: 0 0 5px #63b3ed;
+            border-radius: 2px;
+            z-index: 5;
+        }
+
+        .enemy {
+            font-size: 1.3rem;
+            z-index: 5;
+        }
+
+        /* Controles */
+        .controls {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 6px;
+        }
+        .btn-control {
+            flex: 1;
+            background-color: #2b6cb0;
+            color: white;
+            border: none;
+            padding: 8px;
+            font-size: 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .btn-control:active { background-color: #3182ce; }
+        
+        .btn-fire {
+            background-color: #dd6b20;
+            font-size: 0.8rem;
+        }
+        .btn-fire:active { background-color: #c05621; }
+
+        .btn-action {
+            background-color: #3182ce;
+            color: white;
+            border: none;
+            padding: 8px;
+            width: 100%;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+        .btn-action:hover { background-color: #2b6cb0; }
+        .btn-reset { background-color: #c53030; }
+
+        .overlay-msg {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 0.95rem;
+            font-weight: bold;
+            text-align: center;
+            text-shadow: 0 0 5px rgba(0,0,0,0.9);
+            z-index: 20;
+            width: 90%;
+        }
+        #game-over-screen { color: #fc8181; display: none; }
+        #start-screen { color: #63b3ed; }
+
+        /* Estilos de la Terminal del Oráculo Cósmico */
+        .oracle-container {
+            margin-top: 15px;
+            border-top: 1px dashed #4a5568;
+            padding-top: 12px;
+            text-align: left;
+        }
+        .oracle-title {
+            color: #d6bcfa;
+            font-size: 0.85rem;
+            text-align: center;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+        .oracle-screen {
+            background-color: #0d1117;
+            border: 1px solid #4a5568;
+            border-radius: 6px;
+            padding: 10px;
+            font-size: 0.72rem;
+            color: #e2e8f0;
+            min-height: 70px;
+            max-height: 110px;
+            overflow-y: auto;
+            margin-bottom: 8px;
+            line-height: 1.4;
+        }
+        .btn-oracle {
+            background-color: #553c9a;
+            color: #e9d8fd;
+            border: none;
+            padding: 8px;
+            width: 100%;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.75rem;
+        }
+        .btn-oracle:hover { background-color: #6b46c1; }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>COMBATE ESTELAR</h1>
+        <h2>Base VentaniYA! 1001-sat - Defensa Antiaérea</h2>
+        
+        <div class="scoreboard">
+            <div class="score-box">Puntos: <span id="score">0</span></div>
+            <div class="lives-box">Vidas: <span id="lives">❤️❤️❤️</span></div>
+            <div class="highscore-box">HI: <span id="highscore">0</span></div>
+        </div>
+
+        <div id="game-area">
+            <div id="player" class="game-object">🚀</div>
+            
+            <div id="start-screen" class="overlay-msg">
+                ¡Protege el espacio!<br><span style="font-size: 0.6rem; color: #a0aec0;">Destruye meteoritos y satélites</span>
+            </div>
+            <div id="game-over-screen" class="overlay-msg">
+                💥 ¡NAVE DESTRUIDA! 💥<br><span id="final-score" style="font-size: 0.7rem; color: #e2e8f0;"></span>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn-control" id="btn-left">◀</button>
+            <button class="btn-control btn-fire" id="btn-shoot">⚡ FUEGO</button>
+            <button class="btn-control" id="btn-right">▶</button>
+        </div>
+
+        <button id="btn-main" class="btn-action">🚀 Iniciar Combate</button>
+
+        <!-- ORÁCULO ESTELAR (Filosofía del Milisegundo y las EstampiYAS) -->
+        <div class="oracle-container">
+            <div class="oracle-title">🔮 ORÁCULO ESTELAR DE LA BASE</div>
+            <div id="oracle-text" class="oracle-screen">
+                "Pulsa el canalizador para invocar la verdad cuántica sobre el milisegundo eterno, el fractal tripartito del tiempo y el sello incorruptible de tu estampiYA! coleccionable..."
+            </div>
+            <button id="btn-oracle" class="btn-oracle">✨ Consultar al Oráculo Cósmico</button>
+        </div>
+    </div>
+
+    <script>
+        // --- JUEGO DE COMBATE ---
+        const gameArea = document.getElementById('game-area');
+        const player = document.getElementById('player');
+        const scoreSpan = document.getElementById('score');
+        const livesSpan = document.getElementById('lives');
+        const highscoreSpan = document.getElementById('highscore');
+        const startScreen = document.getElementById('start-screen');
+        const gameOverScreen = document.getElementById('game-over-screen');
+        const btnMain = document.getElementById('btn-main');
+        const btnLeft = document.getElementById('btn-left');
+        const btnRight = document.getElementById('btn-right');
+        const btnShoot = document.getElementById('btn-shoot');
+        const finalScoreText = document.getElementById('final-score');
+
+        let score = 0;
+        let lives = 3;
+        let highscore = localStorage.getItem('ventaniyaCombatHS') || 0;
+        let isPlaying = false;
+        let playerX = 150;
+        let enemies = [];
+        let lasers = [];
+        let gameLoopInterval;
+        let spawnTimer = 0;
+
+        highscoreSpan.innerText = highscore;
+
+        function movePlayer(direction) {
+            if (!isPlaying) return;
+            const step = 20;
+            const maxW = gameArea.clientWidth - 30;
+            if (direction === 'left') {
+                playerX = Math.max(15, playerX - step);
+            } else if (direction === 'right') {
+                playerX = Math.min(maxW, playerX + step);
+            }
+            player.style.left = playerX + 'px';
+        }
+
+        btnLeft.addEventListener('click', () => movePlayer('left'));
+        btnRight.addEventListener('click', () => movePlayer('right'));
+
+        function shootLaser() {
+            if (!isPlaying) return;
+            const laser = document.createElement('div');
+            laser.className = 'game-object laser';
+            laser.style.left = (playerX + 5) + 'px';
+            laser.style.bottom = '30px';
+            gameArea.appendChild(laser);
+            lasers.push(laser);
+        }
+
+        btnShoot.addEventListener('click', shootLaser);
+
+        window.addEventListener('keydown', (e) => {
+            if (!isPlaying) return;
+            if (e.key === 'ArrowLeft') movePlayer('left');
+            if (e.key === 'ArrowRight') movePlayer('right');
+            if (e.key === ' ' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                shootLaser();
+            }
+        });
+
+        function spawnEnemy() {
+            const enemy = document.createElement('div');
+            enemy.className = 'game-object enemy';
+            const icons = ['☄️', '🛰️', '🛸'];
+            enemy.innerText = icons[Math.floor(Math.random() * icons.length)];
+            
+            const areaW = gameArea.clientWidth - 30;
+            const startX = Math.random() * areaW;
+            enemy.style.left = startX + 'px';
+            enemy.style.top = '0px';
+            
+            gameArea.appendChild(enemy);
+            enemies.push({ element: enemy, x: startX, y: 0, speed: 2 + Math.random() * 2 });
+        }
+
+        function updateGame() {
+            if (!isPlaying) return;
+
+            spawnTimer++;
+            if (spawnTimer > 40) {
+                spawnEnemy();
+                spawnTimer = 0;
+            }
+
+            for (let i = lasers.length - 1; i >= 0; i--) {
+                let l = lasers[i];
+                let currentBottom = parseInt(l.style.bottom) || 30;
+                currentBottom += 8;
+                l.style.bottom = currentBottom + 'px';
+
+                if (currentBottom > gameArea.clientHeight) {
+                    l.remove();
+                    lasers.splice(i, 1);
+                }
+            }
+
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                let en = enemies[i];
+                en.y += en.speed;
+                en.element.style.top = en.y + 'px';
+
+                if (en.y > gameArea.clientHeight - 30) {
+                    en.element.remove();
+                    enemies.splice(i, 1);
+                    loseLife();
+                    continue;
+                }
+
+                let hit = false;
+                for (let j = lasers.length - 1; j >= 0; j--) {
+                    let l = lasers[j];
+                    let lRect = l.getBoundingClientRect();
+                    let eRect = en.element.getBoundingClientRect();
+
+                    if (
+                        lRect.left < eRect.right &&
+                        lRect.right > eRect.left &&
+                        lRect.top < eRect.bottom &&
+                        lRect.bottom > eRect.top
+                    ) {
+                        hit = true;
+                        l.remove();
+                        lasers.splice(j, 1);
+                        break;
+                    }
+                }
+
+                if (hit) {
+                    en.element.remove();
+                    enemies.splice(i, 1);
+                    score += 10;
+                    scoreSpan.innerText = score;
+
+                    if (score > highscore) {
+                        highscore = score;
+                        highscoreSpan.innerText = highscore;
+                        localStorage.setItem('ventaniyaCombatHS', highscore);
+                    }
+                }
+            }
+        }
+
+        function loseLife() {
+            lives--;
+            livesSpan.innerText = '❤️'.repeat(Math.max(0, lives));
+            if (lives <= 0) {
+                gameOver();
+            }
+        }
+
+        function startGame() {
+            enemies.forEach(en => en.element.remove());
+            lasers.forEach(l => l.remove());
+            enemies = [];
+            lasers = [];
+
+            score = 0;
+            lives = 3;
+            spawnTimer = 0;
+            scoreSpan.innerText = score;
+            livesSpan.innerText = '❤️❤️❤️';
+            
+            playerX = gameArea.clientWidth / 2;
+            player.style.left = playerX + 'px';
+
+            isPlaying = true;
+            startScreen.classList.add('hidden');
+            gameOverScreen.classList.add('hidden');
+            btnMain.innerText = '🛑 Detener Combate';
+            btnMain.classList.add('btn-reset');
+
+            gameLoopInterval = setInterval(updateGame, 30);
+        }
+
+        function gameOver() {
+            isPlaying = false;
+            clearInterval(gameLoopInterval);
+            finalScoreText.innerText = `Puntaje Final: ${score} iones`;
+            gameOverScreen.classList.remove('hidden');
+            btnMain.innerText = '🚀 Reiniciar Combate';
+            btnMain.classList.remove('btn-reset');
+        }
+
+        btnMain.addEventListener('click', () => {
+            if (isPlaying) {
+                gameOver();
+            } else {
+                startGame();
+            }
+        });
+
+        // --- ORÁCULO ESTELAR (Frases Místicas del Tiempo) ---
+        const oracleWisdoms = [
+            "El milisegundo no pasa: se cristaliza. Al capturar la instantánea, el fractal tripartito del tiempo se detiene y te pertenece por toda la eternidad cósmica.",
+            "Cada estampiYA! es una reliquia inmutable. El fechado exacto con su milisegundo clavado y su hash incorruptible blindan tu existencia contra el olvido del universo.",
+            "No es una simple imagen: es un fragmento de la vida misma, pescado al vuelo en su única e irrepetible vibración estelar y convertido en leyenda coleccionable.",
+            "La estampadora de la base no archiva datos; perpetúa instantes sagrados, otorgando a tu propia memoria un escudo criptográfico frente a la corriente del tiempo."
+        ];
+
+        const oracleText = document.getElementById('oracle-text');
+        const btnOracle = document.getElementById('btn-oracle');
+
+        btnOracle.addEventListener('click', () => {
+            const randomIndex = Math.floor(Math.random() * oracleWisdoms.length);
+            oracleText.innerText = `"${oracleWisdoms[randomIndex]}"`;
+        });
+    </script>
+</body>
+</html>
